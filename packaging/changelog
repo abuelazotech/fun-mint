@@ -1,3 +1,12 @@
+fun (1.2.1-1) unstable; urgency=medium
+
+  * Restaura la comprobación de actualizaciones pendientes fuera de FUN,
+    incluyendo paquetes retenidos por Linux Mint.
+  * Avisa solo cuando hay algo pendiente y ofrece abrir el Gestor de
+    Actualizaciones de Linux Mint para aplicarlas.
+
+ -- El Abuelazo Tech <abuelazo@protonmail.com>  Sun, 29 Nov 2026 18:45:00 +0000
+
 fun (1.2.0-1) unstable; urgency=medium
 
   * Separa el comando `fun` del instalador: la primera ejecución ya no copia

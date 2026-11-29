@@ -20,6 +20,11 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.2.1" date="2026-11-29">
+      <description>
+        <p>Versión 1.2.1: aviso de actualizaciones pendientes fuera de FUN, incluyendo paquetes retenidos, con acceso al Gestor de Actualizaciones de Linux Mint.</p>
+      </description>
+    </release>
     <release version="1.2.0" date="2026-11-19">
       <description>
         <p>Versión 1.2.0: comando independiente del instalador, verificación SHA256 y diagnóstico con versión correcta.</p>

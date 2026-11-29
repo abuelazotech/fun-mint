@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Nombre: FUN v1.2.0 - Constructor del paquete .deb
+# Nombre: FUN v1.2.1 - Constructor del paquete .deb
 # Autor: El Abuelazo Tech
-# Versión: 1.2.0
+# Versión: 1.2.1
 # ==============================================================================
 
 set -Eeuo pipefail
@@ -11,7 +11,7 @@ FECHA_PAQUETE=$(awk '/^ -- / {print $6, $7, $8, $9, $10; exit}' packaging/change
 export SOURCE_DATE_EPOCH=$(date -u -d "$FECHA_PAQUETE" +%s)
 
 PACKAGE_NAME="fun"
-VERSION="1.2.0-1"
+VERSION="1.2.1-1"
 DEB_FILE="${PACKAGE_NAME}_${VERSION}_amd64.deb"
 BUILD_DIR="fun-builder"
 

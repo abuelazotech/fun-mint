@@ -28,7 +28,7 @@ Al ejecutarlo realiza 7 pasos, con el estado de cada uno al final:
 **Extras**
 
 - 📄 Guarda opcionalmente un reporte `.txt` en el Escritorio.
-- 🔔 Pregunta al final si quieres abrir el Gestor de Actualizaciones cuando quedan pendientes reales (por ejemplo, kernels retenidos).
+- 🔔 Al final comprueba si quedaron actualizaciones que FUN no pudo aplicar (paquetes pendientes o retenidos por Linux Mint). **Solo si hay** avisa y ofrece abrir el Gestor de Actualizaciones de Linux Mint para que las apliques tú; si no hay, no molesta.
 - 🎨 Terminal con colores de alto contraste.
 
 ---
@@ -47,7 +47,7 @@ Después busca **FUN - El Abuelazo Tech** en el Gestor de Software o en el menú
 
 ### Opción 2 — Paquete `.deb` (en 2 clics)
 
-1. Descarga [**fun_1.2.0-1_amd64.deb**](https://github.com/abuelazotech/fun-mint/releases/download/1.2.0-1/fun_1.2.0-1_amd64.deb).
+1. Descarga [**fun_1.2.1-1_amd64.deb**](https://github.com/abuelazotech/fun-mint/releases/download/1.2.1-1/fun_1.2.1-1_amd64.deb).
 2. Haz doble clic y pulsa **Instalar** en el Gestor de Software de Linux Mint.
 
 Después busca **FUN - El Abuelazo Tech** en el menú o escribe `fun` en la terminal.
@@ -104,7 +104,7 @@ Si el icono no aparece tras instalar, cierra sesión y vuelve a entrar, o ejecut
 
 ## ⬆️ Actualizar desde FUN 1.1
 
-Instala el `.deb` de 1.2.0 encima del anterior (doble clic o cualquiera de los comandos anteriores). El paquete elimina automáticamente las copias heredadas en `/usr/local/bin/fun` y `~/.local/bin/fun`, que en 1.1 hacían que la primera ejecución instalara un segundo script. La línea `export PATH="$HOME/.local/bin:$PATH"` que añadía 1.1 al `.bashrc` es inofensiva y se puede dejar.
+Instala el `.deb` de 1.2.1 encima del anterior (doble clic o cualquiera de los comandos anteriores). El paquete elimina automáticamente las copias heredadas en `/usr/local/bin/fun` y `~/.local/bin/fun`, que en 1.1 hacían que la primera ejecución instalara un segundo script. La línea `export PATH="$HOME/.local/bin:$PATH"` que añadía 1.1 al `.bashrc` es inofensiva y se puede dejar.
 
 ---
 
@@ -145,11 +145,12 @@ Los reportes que hayas guardado en el Escritorio no se eliminan: son tus archivo
 
 | Ruta | Contenido |
 |---|---|
-| `src/fun.sh` | Comando `fun`: los 7 pasos y el reporte de salud. |
+| `src/fun.sh` | Comando `fun`: los 7 pasos, el reporte de salud y el aviso de pendientes fuera de FUN. |
+| `tests/` | Pruebas aisladas de la detección de actualizaciones pendientes. |
 | `src/instalar-fun.sh` | Instalador de terminal: descarga, verifica, reinstala y desinstala (`--reinstall`, `--uninstall`). |
 | `src/instalar-fun-gui.sh` | Instalador con ventanas (zenity + pkexec), también con `--uninstall`. |
 | `src/agregar-repo.sh` | Añade el repositorio apt firmado y la clave a Linux Mint. |
-| `build.sh` | Construye `fun_1.2.0-1_amd64.deb` con permisos y propietario correctos. |
+| `build.sh` | Construye `fun_1.2.1-1_amd64.deb` con permisos y propietario correctos. |
 | `tools/actualizar-repo.sh` | Regenera y firma el repositorio apt al publicar una versión. |
 | `docs/apt/` | Repositorio apt publicado en `https://abuelazotech.github.io/fun-mint/apt`. |
 | `ppa/debian/` | Metadatos Debian para construir el paquete fuente del PPA. |
@@ -184,8 +185,8 @@ sudo apt install dput
 gpg --keyserver keyserver.ubuntu.com --send-keys B075A1B11956EE1B427AE26202ACB4742E42E79E
 ./tools/preparar-ppa.sh noble
 ./tools/preparar-ppa.sh jammy '~jammy1'
-dput ppa:abuelazotech/ppa /tmp/fun-ppa-build/noble/fun_1.2.0-1_source.changes
-dput ppa:abuelazotech/ppa /tmp/fun-ppa-build/jammy/fun_1.2.0-1_source.changes
+dput ppa:abuelazotech/ppa /tmp/fun-ppa-build/noble/fun_1.2.1-1_source.changes
+dput ppa:abuelazotech/ppa /tmp/fun-ppa-build/jammy/fun_1.2.1-1~jammy1_source.changes
 ```
 
 Antes de subir: crea el PPA en Launchpad e importa la clave pública en tu cuenta (Launchpad la descarga del servidor de claves). El PPA publicado se llama `ppa`, por eso el destino es `ppa:abuelazotech/ppa`. Cada serie queda en su propia carpeta.

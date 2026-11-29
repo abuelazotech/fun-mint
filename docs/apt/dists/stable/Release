@@ -1,20 +1,20 @@
 Architectures: amd64
 Codename: stable
 Components: main
-Date: Fri, 20 Nov 2026 01:01:24 +0000
+Date: Sun, 29 Nov 2026 18:43:33 +0000
 Description: Repositorio apt de FUN para Linux Mint
 Label: FUN
 Origin: El Abuelazo Tech
 Suite: stable
 MD5Sum:
- c87fc8f99254c9c61f167b6ac1c18dae              524 main/binary-amd64/Packages
- 09e60e94c65316f46624de6c35f68225              406 main/binary-amd64/Packages.gz
+ 88fbef9071189ac7b785ed06950c3695              524 main/binary-amd64/Packages
+ 94a6d04af0d9697c582ebf17c0bfaf2c              407 main/binary-amd64/Packages.gz
 SHA1:
- 8f43f989b30300870b25feda3cac20d3885528ac              524 main/binary-amd64/Packages
- 8d7f9cfd8033590a1849a5cf03ba2181fe9c8686              406 main/binary-amd64/Packages.gz
+ 731bdc32fe45e5fde4afc01d7010b196d81cf1b8              524 main/binary-amd64/Packages
+ d5f48c85fd77e9610c027f4147ad98afed993ddb              407 main/binary-amd64/Packages.gz
 SHA256:
- 32298396aea630c53387b3a68f0221b478055e8e47ed49b836c59261f4f81709              524 main/binary-amd64/Packages
- bacfc85f2af6172785950d3e819b9e6cc9ac64242a6d952c9d97b7e6f3e75772              406 main/binary-amd64/Packages.gz
+ 223df502328c7a46a6d9affb2239aef1904ebddf5232fc4c5d4209dc037c8486              524 main/binary-amd64/Packages
+ 70e988909d5fa91259b2f7e54b367c7bb8d1f5f60010fff4ca489e8e2a7157a0              407 main/binary-amd64/Packages.gz
 SHA512:
- 814e994026f5a93ddb8a0c728bfa503d2bb8d04c31cc3f235d2b138b8d1e500012e81c7855200893b0af1aadfd078c5e4dadb5ad666610cd26193b6392803b49              524 main/binary-amd64/Packages
- 4045b58822f4ddd5250e44eaee71c980732ee05abcc308f9ede35f5d97e145e20492390fc441e333a878253aeac2af039d81839f5c2fb34fdf65057560f8674c              406 main/binary-amd64/Packages.gz
+ a2b2ecc2b97415410e59bfc7f93a7c5953d7d4715d9052b982d1bd6a2353370d601887ebd01768048498b586e2a1f1f389a6090846e621e981a376e072cfe16f              524 main/binary-amd64/Packages
+ e2eb1e84167b56b5bef93fff6533bcaae6f74b5841e3af0fcca83ba1760d2475f24455e347a8cd8dd86d6c138a53985a9af540b424d8470bf4508d2fc4322687              407 main/binary-amd64/Packages.gz

@@ -2,7 +2,7 @@
 # ==============================================================================
 # Nombre de la Herramienta: FUN (Script de Mantenimiento y Salud para Linux Mint)
 # Autor: El Abuelazo Tech
-# Versión: 1.2.0
+# Versión: 1.2.1
 # ==============================================================================
 
 set -Eeuo pipefail
@@ -15,7 +15,7 @@ NC=$(tput sgr0 2>/dev/null || true); [ -z "$NC" ] && NC='\033[0m'
 NEGRITA=$(tput bold 2>/dev/null || true); [ -z "$NEGRITA" ] && NEGRITA='\033[1m'
 
 usage() {
-    echo "FUN v1.2.0 - El Abuelazo Tech"
+    echo "FUN v1.2.1 - El Abuelazo Tech"
     echo "Uso: fun [--dry-run|--version|--help]"
     echo "  --dry-run   Muestra las acciones previstas sin modificar el sistema"
     echo "  --version   Muestra la versión instalada"
@@ -38,12 +38,13 @@ case "${1:-}" in
         echo -e "6. Actualizar Cinnamon Spices."
         echo -e "7. Borrar archivos .deb viejos (+7 días) de Descargas."
         echo -e "8. Mostrar un reporte de salud con el estado real de cada paso."
+        echo -e "9. Avisar solo si quedan actualizaciones que debes aplicar con el Gestor de Actualizaciones de Linux Mint."
         echo -e "\n${VERDE}✅ Simulación terminada. El sistema no ha sido modificado.${NC}\n"
         read -r -p "Presiona Enter para salir..." || true
         exit 0
         ;;
     -h|--help) usage; exit 0 ;;
-    -V|--version) echo "FUN v1.2.0"; exit 0 ;;
+    -V|--version) echo "FUN v1.2.1"; exit 0 ;;
     "") ;;
     *) echo -e "${ROJO}Opción desconocida: $1${NC}" >&2; usage >&2; exit 2 ;;
 esac
@@ -53,6 +54,75 @@ if (( $# > 1 )); then
     usage >&2
     exit 2
 fi
+
+# Comprueba si quedaron actualizaciones que FUN no pudo aplicar (por ejemplo,
+# paquetes retenidos por Linux Mint) y avisa solo cuando hay algo pendiente.
+verificar_actualizaciones_pendientes() {
+    local simulacion politica paquete instalada candidata mensaje
+    local -a detalles=()
+    local -A visto=()
+
+    # Actualizaciones que todavía ejecutaría apt: FUN no llegó a aplicarlas.
+    simulacion=$(apt-get -s upgrade 2>/dev/null || true)
+    while IFS= read -r paquete; do
+        [ -n "$paquete" ] || continue
+        if [ -z "${visto[$paquete]:-}" ]; then
+            visto[$paquete]=1
+            detalles+=("$paquete")
+        fi
+    done < <(printf '%s\n' "$simulacion" | awk '/^Inst / {print $2}' | sort -u)
+
+    # Paquetes retenidos con versión nueva: mintupdate los muestra, FUN no los toca.
+    while IFS= read -r paquete; do
+        [ -n "$paquete" ] || continue
+        politica=$(apt-cache policy "$paquete" 2>/dev/null || true)
+        instalada=$(printf '%s\n' "$politica" | awk '/^[[:space:]]*Installed:/ {print $2; exit}')
+        candidata=$(printf '%s\n' "$politica" | awk '/^[[:space:]]*Candidate:/ {print $2; exit}')
+        if [ -n "$instalada" ] && [ -n "$candidata" ] &&
+           [ "$instalada" != "(none)" ] && [ "$instalada" != "$candidata" ]; then
+            if [ -z "${visto[$paquete]:-}" ]; then
+                visto[$paquete]=1
+                detalles+=("$paquete (retenido)")
+            fi
+        fi
+    done < <(apt-mark showhold 2>/dev/null | sort -u || true)
+
+    ACTUALIZACIONES_PENDIENTES=${#detalles[@]}
+    if (( ACTUALIZACIONES_PENDIENTES == 0 )); then
+        ESTADO_PENDIENTES="${VERDE}Sin pendientes fuera de FUN${NC}"
+        echo -e "${VERDE}   ✅ No quedan actualizaciones pendientes fuera de FUN.${NC}"
+        return 0
+    fi
+
+    PENDIENTES_DETALLE=$(printf '%s\n' "${detalles[@]}" | paste -sd ', ' -)
+    ESTADO_PENDIENTES="${AMARILLO}${ACTUALIZACIONES_PENDIENTES} para aplicar con el Gestor de Actualizaciones${NC}"
+
+    echo -e "${AMARILLO}   ⚠️ Quedan ${ACTUALIZACIONES_PENDIENTES} actualizaciones que FUN no ha podido aplicar:${NC}"
+    printf '      - %s\n' "${detalles[@]}"
+    echo -e "${AMARILLO}   Aplícalas con el Gestor de Actualizaciones de Linux Mint (mintupdate).${NC}"
+
+    if command -v notify-send >/dev/null 2>&1; then
+        mensaje=$(printf '%s paquete(s) pendiente(s): %s\n\nAplícalos con el Gestor de Actualizaciones de Linux Mint.' \
+            "$ACTUALIZACIONES_PENDIENTES" "$PENDIENTES_DETALLE")
+        notify-send -u normal -i software-update-available \
+            "FUN: quedan actualizaciones pendientes" "$mensaje" 2>/dev/null || true
+    fi
+
+    if command -v zenity >/dev/null 2>&1; then
+        mensaje=$(printf 'Quedan %s actualizaciones que FUN no aplicó:\n\n%s\n\nAplícalas con el Gestor de Actualizaciones de Linux Mint.' \
+            "$ACTUALIZACIONES_PENDIENTES" "$PENDIENTES_DETALLE")
+        if zenity --question --title="El Abuelazo Tech - FUN" --text="$mensaje" \
+            --ok-label="Abrir gestor" --cancel-label="No, luego" 2>/dev/null; then
+            if command -v mintupdate >/dev/null 2>&1; then
+                mintupdate >/dev/null 2>&1 &
+            else
+                echo -e "${AMARILLO}   No se encontró mintupdate; ábrelo desde el menú de Linux Mint.${NC}"
+            fi
+        fi
+    else
+        echo -e "${AMARILLO}   Abre el Gestor de Actualizaciones de Linux Mint cuando quieras.${NC}"
+    fi
+}
 
 echo -e "${AZUL_CLARO}╔══════════════════════════════════════════════════════════════╗${NC}"
 echo -e "${AZUL_CLARO}║              🚀 INICIANDO MANTENIMIENTO FUN 🚀               ║${NC}"
@@ -72,6 +142,9 @@ ESTADO_SISTEMA="${AMARILLO}Pendiente${NC}"
 ESTADO_FLATPAK="${AMARILLO}Pendiente${NC}"
 ESTADO_SPICES="${AMARILLO}Pendiente${NC}"
 ESTADO_LIMPIEZA="${AMARILLO}Pendiente${NC}"
+ESTADO_PENDIENTES="${AMARILLO}Pendiente${NC}"
+ACTUALIZACIONES_PENDIENTES=0
+PENDIENTES_DETALLE=""
 LIMPIEZA_OK=1
 
 DISCO_INICIAL_MB=$(df -m / | awk 'NR==2 {print $4}')
@@ -193,6 +266,10 @@ else
     ESTADO_LIMPIEZA="${AMARILLO}⚠️ Limpieza parcial${NC}"
 fi
 
+echo ""
+echo -e "${VERDE}[extra] Comprobando actualizaciones pendientes fuera de FUN...${NC}"
+verificar_actualizaciones_pendientes
+
 DISCO_FINAL_MB=$(df -m / | awk 'NR==2 {print $4}')
 ESPACIO_RECUPERADO_MB=$((DISCO_FINAL_MB - DISCO_INICIAL_MB))
 if [ "$ESPACIO_RECUPERADO_MB" -gt 0 ]; then
@@ -231,6 +308,7 @@ echo -e "${AZUL_CLARO}║${NC} 📦 Flatpak:          $ESTADO_FLATPAK"
 echo -e "${AZUL_CLARO}║${NC} 📦 AppImages:        ${AMARILLO}Formato portátil (manual)${NC}"
 echo -e "${AZUL_CLARO}║${NC} 🧹 Limpieza:         $ESTADO_LIMPIEZA"
 echo -e "${AZUL_CLARO}║${NC} 🧹 Spices:           $ESTADO_SPICES"
+echo -e "${AZUL_CLARO}║${NC} 🔔 Pendientes:       $ESTADO_PENDIENTES"
 echo -e "${AZUL_CLARO}║${NC} 💾 Espacio neto:     ${VERDE} $ESPACIO_TXT${NC}"
 echo -e "${AZUL_CLARO}╠══════════════════════════════════════════════════════════════╣${NC}"
 echo -e "${AZUL_CLARO}║${NC} 🩺 SALUD DEL SISTEMA:${NC}"
@@ -247,7 +325,7 @@ echo -e "${AZUL_CLARO}═══════════════════�
 echo -e "${AZUL_CLARO}                                                                ${NC}"
 echo -e "${NEGRITA}${AMARILLO}        ✅   ¡MANTENIMIENTO COMPLETADO CON ÉXITO!   ✅${NC}"
 echo -e "${AZUL_CLARO}                                                                ${NC}"
-echo -e "${AZUL_CLARO}              🚀  El Abuelazo Tech - FUN v1.2.0                  ${NC}"
+echo -e "${AZUL_CLARO}              🚀  El Abuelazo Tech - FUN v1.2.1                  ${NC}"
 echo -e "${AZUL_CLARO}                                                                ${NC}"
 echo -e "${AZUL_CLARO}              📅  $fecha_actual                        ${NC}"
 echo -e "${AZUL_CLARO}                                                                ${NC}"
@@ -266,11 +344,16 @@ if [[ "${GUARDAR_REPORTE:-}" =~ ^[sS]$ ]]; then
         echo "      REPORTE DE SALUD - FUN (El Abuelazo Tech)   "
         echo "=================================================="
         echo "Fecha: $fecha_actual"
-        echo "Versión: 1.2.0"
+        echo "Versión: 1.2.1"
         echo "Sistema: $(echo "$ESTADO_SISTEMA" | sed 's/\x1b\[[0-9;]*m//g')"
         echo "Flatpak: $(echo "$ESTADO_FLATPAK" | sed 's/\x1b\[[0-9;]*m//g')"
         echo "Limpieza: $(echo "$ESTADO_LIMPIEZA" | sed 's/\x1b\[[0-9;]*m//g')"
         echo "Spices: $(echo "$ESTADO_SPICES" | sed 's/\x1b\[[0-9;]*m//g')"
+        echo "Pendientes fuera de FUN: $ACTUALIZACIONES_PENDIENTES"
+        if [ "$ACTUALIZACIONES_PENDIENTES" -gt 0 ]; then
+            echo "Paquetes pendientes: $PENDIENTES_DETALLE"
+            echo "Aplicar con: Gestor de Actualizaciones de Linux Mint (mintupdate)"
+        fi
         echo "Kernel: $kernel_version"
         echo "Temperatura CPU: $cpu_temp"
         echo "Memoria RAM: $ram_info"
@@ -287,22 +370,7 @@ else
     echo -e "${AZUL_CLARO}📄 Reporte no guardado.${NC}"
 fi
 
-PENDING_UPDATES=$(apt list --upgradable 2>/dev/null | grep -c "upgradable" || true)
-if [ "$PENDING_UPDATES" -gt 0 ]; then
-    if command -v zenity >/dev/null 2>&1; then
-        if zenity --question --title="El Abuelazo Tech - FUN" \
-        --text="Hay $PENDING_UPDATES actualizaciones pendientes.\n\n¿Quieres abrir el Gestor de Actualizaciones ahora?" \
-        --ok-label="Sí, abrir" --cancel-label="No, luego" 2>/dev/null; then
-            if command -v mintupdate >/dev/null 2>&1; then
-                mintupdate >/dev/null 2>&1 &
-            fi
-        fi
-    else
-        echo -e "${AMARILLO}Hay $PENDING_UPDATES actualizaciones pendientes. Abre el Gestor de Actualizaciones cuando quieras.${NC}"
-    fi
-fi
-
-echo -e "${VERDE}🏁 Diagnóstico finalizado con FUN v1.2.0 - El Abuelazo Tech${NC}"
+echo -e "${VERDE}🏁 Diagnóstico finalizado con FUN v1.2.1 - El Abuelazo Tech${NC}"
 echo ""
 
 read -r -p "Presiona Enter para salir..." || true
