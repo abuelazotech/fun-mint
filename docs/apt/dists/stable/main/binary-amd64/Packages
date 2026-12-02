@@ -1,14 +1,14 @@
 Package: fun
-Version: 1.2.1-1
+Version: 1.2.2-1
 Architecture: amd64
 Maintainer: El Abuelazo Tech <abuelazo@protonmail.com>
 Installed-Size: 1250
 Depends: nala
-Filename: pool/main/f/fun/fun_1.2.1-1_amd64.deb
-Size: 1225262
-MD5sum: 068315f497735e6ffcba392739f5c389
-SHA1: 9b2e63bb0b5865b93ce3a075c04ef4d1ee836f14
-SHA256: 5cf3fb754b802033fcc4ec956720d4d208209660316969099cf52f22ed6f9040
+Filename: pool/main/f/fun/fun_1.2.2-1_amd64.deb
+Size: 1226734
+MD5sum: da5e5169de43d07ab78d44b0459655ca
+SHA1: fb24b56dc80f929f8fc389b2d451114d90f3d3c7
+SHA256: cb58348558a32bcd55fb2651352c27e1f16418f7ab7902ee7af140d569f0e7b2
 Section: utils
 Priority: optional
 Description: Mantenimiento y salud para Linux Mint (FUN)
