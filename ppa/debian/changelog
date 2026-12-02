@@ -1,6 +1,6 @@
-fun (1.2.1-1) noble; urgency=medium
+fun (1.2.2-1) noble; urgency=medium
 
-  * Publicación en PPA: comprobación de actualizaciones pendientes fuera de FUN,
-    incluyendo paquetes retenidos por Linux Mint.
+  * Publicación en PPA: corrige el conteo de pendientes en español, añade
+    "kept back", respaldo con apt-get y aviso de firmware/snaps.
 
- -- El Abuelazo Tech <abuelazo@protonmail.com>  Sun, 29 Nov 2026 18:45:00 +0000
+ -- El Abuelazo Tech <abuelazo@protonmail.com>  Tue, 01 Dec 2026 12:00:00 +0000

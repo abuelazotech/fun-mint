@@ -1,3 +1,16 @@
+fun (1.2.2-1) unstable; urgency=medium
+
+  * Corrige el conteo de actualizaciones en sistemas en español:
+    `apt list --upgradable | grep upgradable` daba 0 y FUN no aplicaba
+    los paquetes pendientes. Ahora se usa `apt-get -s upgrade` (LC_ALL=C).
+  * Cuenta también los paquetes "kept back" e ignora los retenidos sin
+    candidata real; `apt-cache policy` se lee con LC_ALL=C.
+  * Añade respaldo con `apt-get upgrade` si falla Nala.
+  * Informa de firmware (fwupdmgr) y snaps; se aplican solo con
+    --firmware, --snap o --all.
+
+ -- El Abuelazo Tech <abuelazo@protonmail.com>  Tue, 01 Dec 2026 12:00:00 +0000
+
 fun (1.2.1-1) unstable; urgency=medium
 
   * Restaura la comprobación de actualizaciones pendientes fuera de FUN,

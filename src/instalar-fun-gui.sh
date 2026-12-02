@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Nombre: FUN v1.2.1 - Instalador gráfico
+# Nombre: FUN v1.2.2 - Instalador gráfico
 # Autor: El Abuelazo Tech
-# Versión: 1.2.1
+# Versión: 1.2.2
 # ==============================================================================
 
 set -Eeuo pipefail
 
-VERSION="1.2.1"
-DEB_VERSION="1.2.1-1"
+VERSION="1.2.2"
+DEB_VERSION="1.2.2-1"
 DEB_NAME="fun_${DEB_VERSION}_amd64.deb"
 DEB_URL="https://github.com/abuelazotech/fun-mint/releases/download/${DEB_VERSION}/${DEB_NAME}"
-DEB_SHA256="5cf3fb754b802033fcc4ec956720d4d208209660316969099cf52f22ed6f9040"
+DEB_SHA256="cb58348558a32bcd55fb2651352c27e1f16418f7ab7902ee7af140d569f0e7b2"
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname -- "$SCRIPT_DIR")"

@@ -4,7 +4,7 @@ set -Eeuo pipefail
 RAIZ="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$RAIZ"
 
-PAQUETE="fun_1.2.1-1_amd64.deb"
+PAQUETE="fun_1.2.2-1_amd64.deb"
 REPO_DIR="docs/apt"
 FPR="B075A1B11956EE1B427AE26202ACB4742E42E79E"
 

@@ -2,7 +2,7 @@
 # ==============================================================================
 # Nombre de la Herramienta: FUN (Script de Mantenimiento y Salud para Linux Mint)
 # Autor: El Abuelazo Tech
-# Versión: 1.2.1
+# Versión: 1.2.2
 # ==============================================================================
 
 set -Eeuo pipefail
@@ -15,36 +15,47 @@ NC=$(tput sgr0 2>/dev/null || true); [ -z "$NC" ] && NC='\033[0m'
 NEGRITA=$(tput bold 2>/dev/null || true); [ -z "$NEGRITA" ] && NEGRITA='\033[1m'
 
 usage() {
-    echo "FUN v1.2.1 - El Abuelazo Tech"
-    echo "Uso: fun [--dry-run|--version|--help]"
+    echo "FUN v1.2.2 - El Abuelazo Tech"
+    echo "Uso: fun [--dry-run|--firmware|--snap|--all|--version|--help]"
     echo "  --dry-run   Muestra las acciones previstas sin modificar el sistema"
+    echo "  --firmware  Aplica también las actualizaciones de firmware detectadas"
+    echo "  --snap      Refresca también los snaps (si snapd está instalado)"
+    echo "  --all       Incluye firmware y snap además del mantenimiento habitual"
     echo "  --version   Muestra la versión instalada"
     echo "  --help      Muestra esta ayuda"
     echo ""
     echo "Reporta errores: https://github.com/abuelazotech/fun-mint/issues/new/choose"
 }
 
+ACTUALIZAR_FIRMWARE=0
+ACTUALIZAR_SNAP=0
+
 case "${1:-}" in
+    --firmware) ACTUALIZAR_FIRMWARE=1 ;;
+    --snap) ACTUALIZAR_SNAP=1 ;;
+    --all|--todo) ACTUALIZAR_FIRMWARE=1; ACTUALIZAR_SNAP=1 ;;
     --dry-run)
         echo -e "${AMARILLO}╔══════════════════════════════════════════════════════════════╗${NC}"
         echo -e "${AMARILLO}║      🔍 MODO SIMULACIÓN ACTIVADO (NO SE BORRARÁ NADA)        ║${NC}"
         echo -e "${AMARILLO}╚══════════════════════════════════════════════════════════════╝${NC}"
         echo -e "\nEsto es lo que FUN haría si lo ejecutas de verdad:"
         echo -e "1. Sincronizar repositorios e instalar Nala/lm-sensors si faltan."
-        echo -e "2. Actualizar el sistema con Nala (sin importar claves GPG automáticamente)."
+        echo -e "2. Contar pendientes con apt-get -s y actualizar con Nala (respaldo apt-get; sin importar claves GPG)."
         echo -e "3. Eliminar dependencias huérfanas."
         echo -e "4. Limpiar caché, logs y miniaturas."
         echo -e "5. Actualizar Flatpak y limpiar residuos."
         echo -e "6. Actualizar Cinnamon Spices."
         echo -e "7. Borrar archivos .deb viejos (+7 días) de Descargas."
         echo -e "8. Mostrar un reporte de salud con el estado real de cada paso."
-        echo -e "9. Avisar solo si quedan actualizaciones que debes aplicar con el Gestor de Actualizaciones de Linux Mint."
+        echo -e "9. Revisar firmware (fwupdmgr): solo se aplica con --firmware o --all."
+        echo -e "10. Revisar snaps (si los hay): solo se refrescan con --snap o --all."
+        echo -e "11. Avisar solo si quedan actualizaciones que debes aplicar con el Gestor de Actualizaciones de Linux Mint."
         echo -e "\n${VERDE}✅ Simulación terminada. El sistema no ha sido modificado.${NC}\n"
         read -r -p "Presiona Enter para salir..." || true
         exit 0
         ;;
     -h|--help) usage; exit 0 ;;
-    -V|--version) echo "FUN v1.2.1"; exit 0 ;;
+    -V|--version) echo "FUN v1.2.2"; exit 0 ;;
     "") ;;
     *) echo -e "${ROJO}Opción desconocida: $1${NC}" >&2; usage >&2; exit 2 ;;
 esac
@@ -55,6 +66,12 @@ if (( $# > 1 )); then
     exit 2
 fi
 
+# Cuenta los paquetes que apt instalaría. La palabra "Inst" no se traduce, a
+# diferencia de "upgradable"/"actualizable" de `apt list --upgradable`.
+contar_actualizaciones() {
+    LC_ALL=C apt-get -s upgrade 2>/dev/null | awk '/^Inst / {print $2}' | sort -u | wc -l || true
+}
+
 # Comprueba si quedaron actualizaciones que FUN no pudo aplicar (por ejemplo,
 # paquetes retenidos por Linux Mint) y avisa solo cuando hay algo pendiente.
 verificar_actualizaciones_pendientes() {
@@ -63,7 +80,9 @@ verificar_actualizaciones_pendientes() {
     local -A visto=()
 
     # Actualizaciones que todavía ejecutaría apt: FUN no llegó a aplicarlas.
-    simulacion=$(apt-get -s upgrade 2>/dev/null || true)
+    # LC_ALL=C fija el formato de salida: en español apt escribe "actualizable"
+    # en lugar de "upgradable", y las claves de policy cambian de idioma.
+    simulacion=$(LC_ALL=C apt-get -s upgrade 2>/dev/null || true)
     while IFS= read -r paquete; do
         [ -n "$paquete" ] || continue
         if [ -z "${visto[$paquete]:-}" ]; then
@@ -72,14 +91,28 @@ verificar_actualizaciones_pendientes() {
         fi
     done < <(printf '%s\n' "$simulacion" | awk '/^Inst / {print $2}' | sort -u)
 
+    # apt también deja paquetes "kept back" que no aparecen como ^Inst.
+    while IFS= read -r paquete; do
+        [ -n "$paquete" ] || continue
+        if [ -z "${visto[$paquete]:-}" ]; then
+            visto[$paquete]=1
+            detalles+=("$paquete (dependencias)")
+        fi
+    done < <(printf '%s\n' "$simulacion" | awk '
+        /^The following packages have been kept back:/ { flaga=1; next }
+        flaga && /^[[:space:]]/ { for (i=1; i<=NF; i++) print $i; next }
+        flaga { flaga=0 }
+    ' | sort -u)
+
     # Paquetes retenidos con versión nueva: mintupdate los muestra, FUN no los toca.
     while IFS= read -r paquete; do
         [ -n "$paquete" ] || continue
-        politica=$(apt-cache policy "$paquete" 2>/dev/null || true)
-        instalada=$(printf '%s\n' "$politica" | awk '/^[[:space:]]*Installed:/ {print $2; exit}')
-        candidata=$(printf '%s\n' "$politica" | awk '/^[[:space:]]*Candidate:/ {print $2; exit}')
+        politica=$(LC_ALL=C apt-cache policy "$paquete" 2>/dev/null || true)
+        instalada=$(printf '%s\n' "$politica" | awk '/^[[:space:]]*(Installed|Instalados):/ {print $2; exit}')
+        candidata=$(printf '%s\n' "$politica" | awk '/^[[:space:]]*(Candidate|Candidato):/ {print $2; exit}')
         if [ -n "$instalada" ] && [ -n "$candidata" ] &&
-           [ "$instalada" != "(none)" ] && [ "$instalada" != "$candidata" ]; then
+           [ "$instalada" != "(none)" ] && [ "$candidata" != "(none)" ] &&
+           [ "$instalada" != "$candidata" ]; then
             if [ -z "${visto[$paquete]:-}" ]; then
                 visto[$paquete]=1
                 detalles+=("$paquete (retenido)")
@@ -124,6 +157,70 @@ verificar_actualizaciones_pendientes() {
     fi
 }
 
+# Firmware: solo se aplica si se pide expresamente (fun --firmware o --all)
+# porque fwupdmgr puede requerir reinicio y no debe lanzarse a ciegas.
+verificar_firmware() {
+    ESTADO_FIRMWARE="${AMARILLO}Pendiente${NC}"
+    FIRMWARE_PENDIENTE=0
+    if ! command -v fwupdmgr >/dev/null 2>&1; then
+        ESTADO_FIRMWARE="${AMARILLO}No disponible${NC}"
+        return 0
+    fi
+    local salida cambios
+    salida=$(LC_ALL=C fwupdmgr get-updates 2>/dev/null || true)
+    cambios=$(printf '%s\n' "$salida" | awk '/New version:|Versión nueva:/ {n++} END {print n+0}')
+    if (( cambios == 0 )); then
+        ESTADO_FIRMWARE="${VERDE}Al día${NC}"
+        echo -e "${VERDE}   ✅ Firmware al día.${NC}"
+        return 0
+    fi
+    FIRMWARE_PENDIENTE=$cambios
+    echo -e "${AMARILLO}   ⚠️ Hay $cambios actualización(es) de firmware (fwupdmgr).${NC}"
+    if (( ACTUALIZAR_FIRMWARE )); then
+        echo -e "${AMARILLO}   Aplicando firmware; puede requerir reinicio...${NC}"
+        if sudo fwupdmgr update -y >/dev/null 2>&1; then
+            ESTADO_FIRMWARE="${VERDE}Actualizado (reinicia cuando puedas)${NC}"
+            FIRMWARE_PENDIENTE=0
+        else
+            ESTADO_FIRMWARE="${AMARILLO}⚠️ No se pudo actualizar${NC}"
+        fi
+    else
+        ESTADO_FIRMWARE="${AMARILLO}$cambios disponible(s); usa --firmware${NC}"
+        echo -e "${AMARILLO}   FUN no aplica firmware salvo que lo pidas: fun --firmware${NC}"
+    fi
+}
+
+# Snaps: se listan siempre; solo se refrescan con --snap o --all.
+verificar_snap() {
+    ESTADO_SNAP="${AMARILLO}Pendiente${NC}"
+    SNAP_PENDIENTE=0
+    if ! command -v snap >/dev/null 2>&1; then
+        ESTADO_SNAP="${AMARILLO}No instalado${NC}"
+        return 0
+    fi
+    local salida cambios
+    salida=$(LC_ALL=C snap refresh --list 2>/dev/null || true)
+    cambios=$(printf '%s\n' "$salida" | tail -n +2 | awk 'NF {n++} END {print n+0}')
+    if (( cambios == 0 )); then
+        ESTADO_SNAP="${VERDE}Al día${NC}"
+        echo -e "${VERDE}   ✅ Snaps al día.${NC}"
+        return 0
+    fi
+    SNAP_PENDIENTE=$cambios
+    echo -e "${AMARILLO}   ⚠️ Hay $cambios snap(s) por refrescar.${NC}"
+    if (( ACTUALIZAR_SNAP )); then
+        if sudo snap refresh >/dev/null 2>&1; then
+            ESTADO_SNAP="${VERDE}Actualizados${NC}"
+            SNAP_PENDIENTE=0
+        else
+            ESTADO_SNAP="${AMARILLO}⚠️ No se pudieron refrescar${NC}"
+        fi
+    else
+        ESTADO_SNAP="${AMARILLO}$cambios por refrescar; usa --snap${NC}"
+        echo -e "${AMARILLO}   FUN no refresca snaps salvo que lo pidas: fun --snap${NC}"
+    fi
+}
+
 echo -e "${AZUL_CLARO}╔══════════════════════════════════════════════════════════════╗${NC}"
 echo -e "${AZUL_CLARO}║              🚀 INICIANDO MANTENIMIENTO FUN 🚀               ║${NC}"
 echo -e "${AZUL_CLARO}╚══════════════════════════════════════════════════════════════╝${NC}"
@@ -142,8 +239,12 @@ ESTADO_SISTEMA="${AMARILLO}Pendiente${NC}"
 ESTADO_FLATPAK="${AMARILLO}Pendiente${NC}"
 ESTADO_SPICES="${AMARILLO}Pendiente${NC}"
 ESTADO_LIMPIEZA="${AMARILLO}Pendiente${NC}"
+ESTADO_FIRMWARE="${AMARILLO}Pendiente${NC}"
+ESTADO_SNAP="${AMARILLO}Pendiente${NC}"
 ESTADO_PENDIENTES="${AMARILLO}Pendiente${NC}"
 ACTUALIZACIONES_PENDIENTES=0
+FIRMWARE_PENDIENTE=0
+SNAP_PENDIENTE=0
 PENDIENTES_DETALLE=""
 LIMPIEZA_OK=1
 
@@ -206,8 +307,11 @@ fi
 
 echo ""
 echo -e "${VERDE}   Comprobando si hay paquetes por actualizar...${NC}"
-UPGRADABLE=$(apt list --upgradable 2>/dev/null | grep -c "upgradable" || true)
-if [ "$UPGRADABLE" -eq 0 ]; then
+# No usar `apt list --upgradable | grep upgradable`: en español apt escribe
+# "actualizable" y el contador daba 0 aunque hubiera paquetes pendientes.
+# `apt-get -s upgrade` usa la palabra fija "Inst" en cualquier idioma.
+UPGRADABLE=$(contar_actualizaciones)
+if (( UPGRADABLE == 0 )); then
     ESTADO_SISTEMA="${VERDE}Ya está actualizado${NC}"
     echo -e "${VERDE}   ✅ El sistema ya está actualizado. Saltando descarga.${NC}"
 else
@@ -217,8 +321,14 @@ else
         ESTADO_SISTEMA="${VERDE}Actualizado con Nala${NC}"
         echo -e "${VERDE}   ✅ Actualizaciones aplicadas.${NC}"
     else
-        ESTADO_SISTEMA="${AMARILLO}⚠️ Actualización incompleta${NC}"
-        echo -e "${AMARILLO}   ⚠️ Algunas actualizaciones no se aplicaron. Revisa Nala.${NC}"
+        echo -e "${AMARILLO}   ⚠️ Nala no pudo terminar; probando con apt-get como respaldo...${NC}"
+        if sudo apt-get upgrade -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold; then
+            ESTADO_SISTEMA="${VERDE}Actualizado con apt-get (respaldo)${NC}"
+            echo -e "${VERDE}   ✅ Actualizaciones aplicadas con el respaldo.${NC}"
+        else
+            ESTADO_SISTEMA="${AMARILLO}⚠️ Actualización incompleta${NC}"
+            echo -e "${AMARILLO}   ⚠️ Algunas actualizaciones no se aplicaron. Revisa el gestor de actualizaciones.${NC}"
+        fi
     fi
 fi
 
@@ -267,7 +377,11 @@ else
 fi
 
 echo ""
-echo -e "${VERDE}[extra] Comprobando actualizaciones pendientes fuera de FUN...${NC}"
+echo -e "${VERDE}[extra 1/3] Revisando firmware...${NC}"
+verificar_firmware
+echo -e "${VERDE}[extra 2/3] Revisando snaps...${NC}"
+verificar_snap
+echo -e "${VERDE}[extra 3/3] Comprobando actualizaciones pendientes fuera de FUN...${NC}"
 verificar_actualizaciones_pendientes
 
 DISCO_FINAL_MB=$(df -m / | awk 'NR==2 {print $4}')
@@ -308,6 +422,8 @@ echo -e "${AZUL_CLARO}║${NC} 📦 Flatpak:          $ESTADO_FLATPAK"
 echo -e "${AZUL_CLARO}║${NC} 📦 AppImages:        ${AMARILLO}Formato portátil (manual)${NC}"
 echo -e "${AZUL_CLARO}║${NC} 🧹 Limpieza:         $ESTADO_LIMPIEZA"
 echo -e "${AZUL_CLARO}║${NC} 🧹 Spices:           $ESTADO_SPICES"
+echo -e "${AZUL_CLARO}║${NC} 🔧 Firmware:         $ESTADO_FIRMWARE"
+echo -e "${AZUL_CLARO}║${NC} 📦 Snap:             $ESTADO_SNAP"
 echo -e "${AZUL_CLARO}║${NC} 🔔 Pendientes:       $ESTADO_PENDIENTES"
 echo -e "${AZUL_CLARO}║${NC} 💾 Espacio neto:     ${VERDE} $ESPACIO_TXT${NC}"
 echo -e "${AZUL_CLARO}╠══════════════════════════════════════════════════════════════╣${NC}"
@@ -325,7 +441,7 @@ echo -e "${AZUL_CLARO}═══════════════════�
 echo -e "${AZUL_CLARO}                                                                ${NC}"
 echo -e "${NEGRITA}${AMARILLO}        ✅   ¡MANTENIMIENTO COMPLETADO CON ÉXITO!   ✅${NC}"
 echo -e "${AZUL_CLARO}                                                                ${NC}"
-echo -e "${AZUL_CLARO}              🚀  El Abuelazo Tech - FUN v1.2.1                  ${NC}"
+echo -e "${AZUL_CLARO}              🚀  El Abuelazo Tech - FUN v1.2.2                  ${NC}"
 echo -e "${AZUL_CLARO}                                                                ${NC}"
 echo -e "${AZUL_CLARO}              📅  $fecha_actual                        ${NC}"
 echo -e "${AZUL_CLARO}                                                                ${NC}"
@@ -344,11 +460,13 @@ if [[ "${GUARDAR_REPORTE:-}" =~ ^[sS]$ ]]; then
         echo "      REPORTE DE SALUD - FUN (El Abuelazo Tech)   "
         echo "=================================================="
         echo "Fecha: $fecha_actual"
-        echo "Versión: 1.2.1"
+        echo "Versión: 1.2.2"
         echo "Sistema: $(echo "$ESTADO_SISTEMA" | sed 's/\x1b\[[0-9;]*m//g')"
         echo "Flatpak: $(echo "$ESTADO_FLATPAK" | sed 's/\x1b\[[0-9;]*m//g')"
         echo "Limpieza: $(echo "$ESTADO_LIMPIEZA" | sed 's/\x1b\[[0-9;]*m//g')"
         echo "Spices: $(echo "$ESTADO_SPICES" | sed 's/\x1b\[[0-9;]*m//g')"
+        echo "Firmware: $(echo "$ESTADO_FIRMWARE" | sed 's/\x1b\[[0-9;]*m//g') (pendientes: $FIRMWARE_PENDIENTE)"
+        echo "Snap: $(echo "$ESTADO_SNAP" | sed 's/\x1b\[[0-9;]*m//g') (pendientes: $SNAP_PENDIENTE)"
         echo "Pendientes fuera de FUN: $ACTUALIZACIONES_PENDIENTES"
         if [ "$ACTUALIZACIONES_PENDIENTES" -gt 0 ]; then
             echo "Paquetes pendientes: $PENDIENTES_DETALLE"
@@ -370,7 +488,7 @@ else
     echo -e "${AZUL_CLARO}📄 Reporte no guardado.${NC}"
 fi
 
-echo -e "${VERDE}🏁 Diagnóstico finalizado con FUN v1.2.1 - El Abuelazo Tech${NC}"
+echo -e "${VERDE}🏁 Diagnóstico finalizado con FUN v1.2.2 - El Abuelazo Tech${NC}"
 echo ""
 
 read -r -p "Presiona Enter para salir..." || true
