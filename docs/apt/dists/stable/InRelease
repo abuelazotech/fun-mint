@@ -4,34 +4,34 @@ Hash: SHA512
 Architectures: amd64
 Codename: stable
 Components: main
-Date: Wed, 02 Dec 2026 02:14:04 +0000
+Date: Thu, 17 Dec 2026 03:39:55 +0000
 Description: Repositorio apt de FUN para Linux Mint
 Label: FUN
 Origin: El Abuelazo Tech
 Suite: stable
 MD5Sum:
- 54eee07f2a10501aeba070724be46d98              524 main/binary-amd64/Packages
- 69e8db1e3b73d56f54749f7cca53e485              405 main/binary-amd64/Packages.gz
+ 4197a3fd0efd66f60a595e196c447be3              524 main/binary-amd64/Packages
+ 016ed724e4041dd9f40eb5058b06d138              405 main/binary-amd64/Packages.gz
 SHA1:
- 6b4e0283a5560005c9e5d95f57df03024e26cad1              524 main/binary-amd64/Packages
- 9f965f7aac48370280a20e901578c9a4087c9356              405 main/binary-amd64/Packages.gz
+ 8028f4f292342a010dd5555c931c52adbf2e5b32              524 main/binary-amd64/Packages
+ 35aa925b5700d8e6b16ae9104b8aa73c31ffc667              405 main/binary-amd64/Packages.gz
 SHA256:
- b7271a57f5a2cab4cf6aa884b0875e198d95dfef75b055f9f586c1718121b1c7              524 main/binary-amd64/Packages
- 3e73ffcd647b51c81c0d31027e36555e85308f683765fb45dfff41b4b5fa046f              405 main/binary-amd64/Packages.gz
+ 27aed055b669a5e0895031c05d5be66081f95f12baf5298cc909165cdb63627c              524 main/binary-amd64/Packages
+ b2676a635d90bf8fb068f9e6ce2c836f77ea8fb5df67a631004393c9475f7382              405 main/binary-amd64/Packages.gz
 SHA512:
- bce0778a4991b226fba504037cbbbfe43218ad1f845293070c40726168c7df6173d392467544ab0134133baa996a6d7ddeca195a30620476db49ba9d94a98176              524 main/binary-amd64/Packages
- 6c465b6a3a8d148266595cd0f1eb4674575ba1e99f4c673d1e839d0f2b2ccd0738c716ad700709768554329d1c910279a3b1ff4b74fef4f6b31601684aee2086              405 main/binary-amd64/Packages.gz
+ d2e1a118ef4612d89544037e7836c9dc2cf6a88c0d7fe35344d9496c65943a91ff26f6699a6ff2c3ea7d45a862102c6a5e54ba66cbe614fd107a34f6d607355b              524 main/binary-amd64/Packages
+ bcdbbcd68f6f2903687d206d01581e8c4fdb0249b377ef90beb2d0be87d15b75eedd2fcdecfd21e3835bc2ffa9733398ae3611bc06c6bf572e115ee9acd1d168              405 main/binary-amd64/Packages.gz
 -----BEGIN PGP SIGNATURE-----
 
-iQGzBAEBCgAdFiEEsHWhsRlW7htCeuJiAqy0dC5C554FAmsPfuwACgkQAqy0dC5C
-555jMgv+K6Uh/SRo845vkpyosJT+IUkYwE+4vGrPmFhOpDY7cs68Pt2aSDbwU/WR
-+jlrUex8CaW7ROiwR3GaAgfoqlOK2u/fjwztrwjFaN2XzCxGq9A0xINaoeQ0a82j
-jNnd7snpWBIRvcTew18xbszl7LUfzCilw6o6Y8VqGqayFxhYH60By6Mt2Ufwcf1u
-aNHMu8tBThFAGAuzqnHBfGKBlyS/w3nuLr8OkPMKa12LZ6yabqWjnEp7gVKWFVIx
-NOacx7Y+SsMsRFxiDj+izrMQL5fmN0GLJ13WzKDP1/EqOsO9QVOMuU9W9DmmsLi5
-wfNJwHbhkrqTcILoVfBcCTBgtc2X0LqqyuDJXnBnEfwqqgplp1WUMVlSLPXO0YEj
-LD3fwBP5RPDQpZo+SHCGitb0Q2BVpVwfXi5egKoYEXhvzGOvb2a6H2Jrpfb0nfWA
-K2jotOEjFQQfig21KieEEKhgRLEkr5bXRzJY88PglaImtBtzRews3gdgrgUxIc/c
-Mrq1HYy+
-=rfqX
+iQGzBAEBCgAdFiEEsHWhsRlW7htCeuJiAqy0dC5C554FAmsjWYsACgkQAqy0dC5C
+554Aiwv/UDzIMgFm8s/T0eOQBNNTvC4mJfiJmAj5CcbLpioJnca/TqeUBzOEBwaT
+M3efvI94JkqOKsSumUNMSaVkezBtj7dlNrwL5ESn84e4RIedQQ48VTUcjOQMhDa2
+XVIm6YI2QylpKPDOYKxvrt1NiKNuxSHVXJnspb6SG49126qhifYlRdevlQ8E+QcP
+BXlwDxgPIBwUKv7KuS/zqXif73VBhOLT8ouWZEz3b8hhADbmE+sFbZyyKiXDukQT
+GdEZJB2oIKhTBDkwz2Ua4/aMJAXUid0tm8w8K5TGGU6VB/KVrseSlPYXU49sVw6p
+4NLDlEj7P0MtWFN8U1SRfy76rs4a1Z6MNrRAy79VIImbfGaTio5k+nBdtONwdjG0
+bjRIXKY2QvTXU9ik/PldE2oZ4dAEJ95VaYI6DQJSvAffShLOnrjzXxdM+6XWhid4
+v7+b5B+fDhYZ6TAFxt/dDm4M8cDtstCvXa+HoS3O0QXVeysAMQNQbahnaOTb4L8D
+MYuTtmIC
+=lX/w
 -----END PGP SIGNATURE-----

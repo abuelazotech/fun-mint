@@ -1,3 +1,11 @@
+fun (1.2.3-1) noble; urgency=medium
+
+  * Corrige falso positivo de actualizaciones pendientes: solo avisa kept-back
+    cuando apt puede resolver la actualización; ignora dependencias rotas/no
+    instalables (ej. megasync fuera de serie).
+
+ -- El Abuelazo Tech <abuelazo@protonmail.com>  Thu, 17 Dec 2026 12:30:00 +0000
+
 fun (1.2.2-1) noble; urgency=medium
 
   * Publicación en PPA: corrige el conteo de pendientes en español, añade
