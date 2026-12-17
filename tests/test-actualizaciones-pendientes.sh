@@ -16,6 +16,20 @@ source "$TMP/funcion.sh"
 mkdir -p "$TMP/bin" "$TMP/estado"
 cat > "$TMP/bin/apt-get" <<'EOF'
 #!/usr/bin/env bash
+if [ "${1:-}" = "-s" ] && [ "${2:-}" = "install" ]; then
+  # Simulación por paquete para resolver kept-back.
+  shift 2
+  [ "${1:-}" = "--" ] && shift
+  pkg="${1:-}"
+  casefile="$ESTADO_DIR/apt_install_${pkg}"
+  if [ -f "$casefile" ]; then
+    cat "$casefile"
+    exit "$(cat "${casefile}.rc" 2>/dev/null || echo 0)"
+  fi
+  # Por defecto: instalable (simulación limpia que instala el paquete).
+  echo "Inst $pkg 0.0 amd64 []"
+  exit 0
+fi
 cat "$ESTADO_DIR/apt_s" 2>/dev/null || true
 EOF
 cat > "$TMP/bin/apt-mark" <<'EOF'
@@ -98,8 +112,20 @@ comprobar 'pendiente real: menciona el gestor' "$(grep -c 'Gestor de Actualizaci
 
 preparar $'Listando... Hecho\nThe following packages have been kept back:\n  libc6 libssl3\nListando... Hecho' '' '' 0
 verificar_actualizaciones_pendientes > "$TMP/salida_kept"
-comprobar 'kept back: contador a dos' "$ACTUALIZACIONES_PENDIENTES" '2'
-comprobar 'kept back: etiqueta de dependencias' "$(grep -c '(dependencias)' "$TMP/salida_kept" || true)" '2'
+comprobar 'kept back resoluble: contador a dos' "$ACTUALIZACIONES_PENDIENTES" '2'
+comprobar 'kept back resoluble: etiqueta de dependencias' "$(grep -c '(dependencias)' "$TMP/salida_kept" || true)" '2'
+
+# Kept-back con dependencias imposibles (falso positivo): no debe avisar.
+preparar $'Listando... Hecho\nThe following packages have been kept back:\n  megasync\nListando... Hecho' '' '' 0
+cat > "$ESTADO_DIR/apt_install_megasync" <<'SIM'
+The following packages have unmet dependencies:
+ megasync : Depends: libicu70 (>= 70.1-1~) but it is not installable
+E: Unable to correct problems, you have held broken packages.
+SIM
+printf '100\n' > "$ESTADO_DIR/apt_install_megasync.rc"
+verificar_actualizaciones_pendientes > "$TMP/salida_broken"
+comprobar 'kept back no resoluble: no cuenta como pendiente' "$ACTUALIZACIONES_PENDIENTES" '0'
+comprobar 'kept back no resoluble: sin notificación' "$(conteo '^notify:')" '0'
 
 preparar $'Listando... Hecho' $'paquete-raro\n' $'paquete-raro:\n  Installed: 1.0\n  Candidate: (none)\n  Version table:\n' 0
 verificar_actualizaciones_pendientes > "$TMP/salida_none"

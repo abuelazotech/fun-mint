@@ -1,3 +1,14 @@
+fun (1.2.3-1) unstable; urgency=medium
+
+  * Corrige falso positivo de "actualizaciones pendientes": los paquetes
+    "kept back" solo se avisan cuando apt puede resolver su actualización
+    (simulación apt-get -s install). Se ignoran los que tienen
+    dependencias rotas/no instalables (p. ej. megasync de un repo ajeno
+    a la serie) para no señalar una acción imposible en FUN ni en mintupdate.
+  * Añade prueba de regresión para kept-back no resoluble.
+
+ -- El Abuelazo Tech <abuelazo@protonmail.com>  Thu, 17 Dec 2026 12:30:00 +0000
+
 fun (1.2.2-1) unstable; urgency=medium
 
   * Corrige el conteo de actualizaciones en sistemas en español:

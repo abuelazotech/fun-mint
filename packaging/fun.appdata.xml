@@ -20,6 +20,11 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.2.3" date="2026-12-17">
+      <description>
+        <p>Versión 1.2.3: corrige el falso aviso de actualizaciones pendientes cuando un paquete "kept back" tiene dependencias rotas y no se puede aplicar (ni en FUN ni en el Gestor de Actualizaciones).</p>
+      </description>
+    </release>
     <release version="1.2.2" date="2026-12-01">
       <description>
         <p>Versión 1.2.2: corrige el conteo de actualizaciones en español, detecta paquetes "kept back", añade respaldo con apt-get y avisa de firmware y snaps.</p>

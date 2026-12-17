@@ -2,7 +2,7 @@
 # ==============================================================================
 # Nombre de la Herramienta: FUN (Script de Mantenimiento y Salud para Linux Mint)
 # Autor: El Abuelazo Tech
-# Versión: 1.2.2
+# Versión: 1.2.3
 # ==============================================================================
 
 set -Eeuo pipefail
@@ -15,7 +15,7 @@ NC=$(tput sgr0 2>/dev/null || true); [ -z "$NC" ] && NC='\033[0m'
 NEGRITA=$(tput bold 2>/dev/null || true); [ -z "$NEGRITA" ] && NEGRITA='\033[1m'
 
 usage() {
-    echo "FUN v1.2.2 - El Abuelazo Tech"
+    echo "FUN v1.2.3 - El Abuelazo Tech"
     echo "Uso: fun [--dry-run|--firmware|--snap|--all|--version|--help]"
     echo "  --dry-run   Muestra las acciones previstas sin modificar el sistema"
     echo "  --firmware  Aplica también las actualizaciones de firmware detectadas"
@@ -55,7 +55,7 @@ case "${1:-}" in
         exit 0
         ;;
     -h|--help) usage; exit 0 ;;
-    -V|--version) echo "FUN v1.2.2"; exit 0 ;;
+    -V|--version) echo "FUN v1.2.3"; exit 0 ;;
     "") ;;
     *) echo -e "${ROJO}Opción desconocida: $1${NC}" >&2; usage >&2; exit 2 ;;
 esac
@@ -92,11 +92,19 @@ verificar_actualizaciones_pendientes() {
     done < <(printf '%s\n' "$simulacion" | awk '/^Inst / {print $2}' | sort -u)
 
     # apt también deja paquetes "kept back" que no aparecen como ^Inst.
+    # Solo se avisan si apt puede resolver su instalación/actualización ahora;
+    # así se evitan falsos positivos por dependencias rotas o paquetes no
+    # aplicables en este sistema (aunque tengan versión candidata en el repo).
     while IFS= read -r paquete; do
         [ -n "$paquete" ] || continue
         if [ -z "${visto[$paquete]:-}" ]; then
-            visto[$paquete]=1
-            detalles+=("$paquete (dependencias)")
+            local resolucion
+            if resolucion=$(LC_ALL=C apt-get -s install -- "$paquete" 2>&1) \
+               && printf '%s\n' "$resolucion" | grep -q '^Inst ' \
+               && ! printf '%s\n' "$resolucion" | grep -Eq '^(Remv|Purg) '; then
+                visto[$paquete]=1
+                detalles+=("$paquete (dependencias)")
+            fi
         fi
     done < <(printf '%s\n' "$simulacion" | awk '
         /^The following packages have been kept back:/ { flaga=1; next }
@@ -441,7 +449,7 @@ echo -e "${AZUL_CLARO}═══════════════════�
 echo -e "${AZUL_CLARO}                                                                ${NC}"
 echo -e "${NEGRITA}${AMARILLO}        ✅   ¡MANTENIMIENTO COMPLETADO CON ÉXITO!   ✅${NC}"
 echo -e "${AZUL_CLARO}                                                                ${NC}"
-echo -e "${AZUL_CLARO}              🚀  El Abuelazo Tech - FUN v1.2.2                  ${NC}"
+echo -e "${AZUL_CLARO}              🚀  El Abuelazo Tech - FUN v1.2.3                  ${NC}"
 echo -e "${AZUL_CLARO}                                                                ${NC}"
 echo -e "${AZUL_CLARO}              📅  $fecha_actual                        ${NC}"
 echo -e "${AZUL_CLARO}                                                                ${NC}"
@@ -460,7 +468,7 @@ if [[ "${GUARDAR_REPORTE:-}" =~ ^[sS]$ ]]; then
         echo "      REPORTE DE SALUD - FUN (El Abuelazo Tech)   "
         echo "=================================================="
         echo "Fecha: $fecha_actual"
-        echo "Versión: 1.2.2"
+        echo "Versión: 1.2.3"
         echo "Sistema: $(echo "$ESTADO_SISTEMA" | sed 's/\x1b\[[0-9;]*m//g')"
         echo "Flatpak: $(echo "$ESTADO_FLATPAK" | sed 's/\x1b\[[0-9;]*m//g')"
         echo "Limpieza: $(echo "$ESTADO_LIMPIEZA" | sed 's/\x1b\[[0-9;]*m//g')"
@@ -488,7 +496,7 @@ else
     echo -e "${AZUL_CLARO}📄 Reporte no guardado.${NC}"
 fi
 
-echo -e "${VERDE}🏁 Diagnóstico finalizado con FUN v1.2.2 - El Abuelazo Tech${NC}"
+echo -e "${VERDE}🏁 Diagnóstico finalizado con FUN v1.2.3 - El Abuelazo Tech${NC}"
 echo ""
 
 read -r -p "Presiona Enter para salir..." || true
